@@ -91,7 +91,7 @@ lm(PI ~ post + treat + post*treat + store, data = data) %>%
 
 ```{r, echo=FALSE}
 data_cigar <- read.csv("data/data_cigar.csv")
-data_cigar
+data_cigar %>% head(10)
 ```
 \
 
@@ -185,7 +185,7 @@ result %>%
 **都道府県別の月次宿泊者数（monthly_hotel_data.csv）**
 ```{r, echo=FALSE}
 monthly_hotel_data <- read.csv("data/monthly_hotel_data.csv")
-monthly_hotel_data
+monthly_hotel_data %>% head(10)
 ```
 
 **データ出典**：[宿泊旅行統計調査（観光庁）](https://www.mlit.go.jp/kankocho/siryou/toukei/shukuhakutoukei.html)
