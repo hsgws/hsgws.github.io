@@ -293,7 +293,7 @@ result %>%
 <!-- <br /> -->
 
 
-### （参考）ロバスト標準誤差*
+### ロバスト標準誤差*
 
 ```{r}
 # パッケージの読込み（要インストール）
@@ -305,7 +305,7 @@ coeftest(result, vcov. = vcovCL, cluster = ~cust_id)
 ```
 
 
-### （参考）ATCの推定*
+### ATCの推定*
 
 ```{r results='hide', fig.keep='none'}
 # 傾向スコアの推定

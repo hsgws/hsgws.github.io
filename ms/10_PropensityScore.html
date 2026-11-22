@@ -3214,8 +3214,8 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 <!--   - 分析データは優良顧客にプロモーションメールを多く配信しており，顧客全体に対するプロモーション効果よりも優良顧客に対するプロモーション効果が高いことが想定される（ATT > ATE）   -->
 <!-- <br /> -->
 </div>
-<div id="参考ロバスト標準誤差" class="section level3">
-<h3>（参考）ロバスト標準誤差*</h3>
+<div id="ロバスト標準誤差" class="section level3">
+<h3>ロバスト標準誤差*</h3>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># パッケージの読込み（要インストール）</span></span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">library</span>(lmtest)</span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">library</span>(sandwich)</span>
@@ -3235,8 +3235,8 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 ## ---
 ## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
-<div id="参考atcの推定" class="section level3">
-<h3>（参考）ATCの推定*</h3>
+<div id="atcの推定" class="section level3">
+<h3>ATCの推定*</h3>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>match_atc <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
