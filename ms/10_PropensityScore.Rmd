@@ -153,11 +153,13 @@ $$y = \alpha + \beta z + \theta_1 x_1 + \theta_2 x_2 + \theta_3 x_3 + \varepsilo
 
 ### Rコード：傾向スコアマッチング
 ```{r results='hide', fig.keep='none'}
-# MatchIt パッケージのインストール（初回のみ実行）
+# MatchIt & cobalt パッケージのインストール（初回のみ実行）
 # install.packages("MatchIt") 
+# install.packages("cobalt") 
 
 # パッケージの読込み
 library(MatchIt)
+library(cobalt)
 
 # データの読み込み
 data_bias <- read.csv("data/data_bias.csv")
@@ -169,19 +171,17 @@ match <- matchit(
   replace = TRUE # 復元マッチング
 )
 
-# マッチングデータの作成
-matched_data <- match.data(match)
-matched_data
-
-# 共変量のバランスの確認
+# 共変量バランスの確認
 summary(match)
+love.plot(match, abs = TRUE, thresholds = 0.1, stars = "raw")
+
+# マッチングデータの作成
+md <- match.data(match)
+
+head(md)  # 最初の6人分
 
 # （参考）マッチングペアの確認
 get_matches(match)
-
-# （参考）共変量バランスの図示
-library(cobalt) # 要パッケージインストール
-love.plot(match, thresholds = 0.1, abs = TRUE, stars = "raw")
 ```
 
 **`matchit(formula, data, replace)`：傾向スコアの推定**
@@ -191,44 +191,53 @@ love.plot(match, thresholds = 0.1, abs = TRUE, stars = "raw")
 - **`replace`**：マッチング対象の復元抽出の有無 ⇒ `TRUE` で復元抽出，`FALSE` で非復元抽出
 - `summary` でマッチング後の介入群と対照群の共変量のバランスを確認できる
 
-<br />
+
+**`love.plot(object, abs, thresholds, stars)`：共変量バランスの図示**
+
+- **`object`**：`matchit`の出力
+- **`abs`**：`TRUE` なら絶対値で図示
+- **`thresholds`**：基準ライン（縦破線）を図に追加  
+- `stars = "raw"` の引数追加によりダミー変数の共変量に "*" が付く 
+
+
 **`match.data(object)`：マッチング・データの作成**
 
 - **`object`**：`matchit`の出力
 
-<br />
+
 **`get_matches(object)`：マッチングしたペアの確認**
 
 - **`object`**：`matchit`の出力
 
 
 #### Rコード出力
-#####  マッチングデータの作成（最初の6人分）
-```{r echo=FALSE}
-head(matched_data)
-```
-
-- distance：傾向スコアの値
-- weights：マッチングした対照群サンプルの重みを表し，介入効果の推定に利用 ⇒ 何度もマッチング対象となった対照群サンプルは大きい重み  
-<br />
-
-##### 共変量のバランスの確認
+##### 共変量バランスの確認
 ```{r echo=FALSE}
 summary(match)
 ```
 
 - "Summary of Balance for All Data" ：マッチング前の介入群（Treated）と対照群（Control）の共変量の比較
 - "Summary of Balance for Matched Data" ：マッチング後の共変量の比較
-- 「最終購買からの経過月数（recency）」に注目すると，マッチング前は介入群に比べて対照群の経過月数が1.6ヶ月長いが，マッチング後はその差が0.1ヶ月に減少している  
+<!-- - 「最終購買からの経過月数（recency）」に注目すると，マッチング前は介入群に比べて対照群の経過月数が1.6ヶ月長いが，マッチング後はその差が0.1ヶ月に減少している -->
 <br />
 
-##### （参考）共変量バランスの図示
+##### 共変量バランスの図示
+
 ```{r echo=FALSE}
 love.plot(match, thresholds = 0.1, abs = TRUE, stars = "raw")
 ```
 
-- Unadjusted（赤い点）がマッチング前，Adujusted（青い点）がマッチング後の各変数の標準化平均差の絶対値
-- マッチング後の標準化平均差の絶対値は0.1以下が望ましいとされる  
+- Unadjusted（マッチング前）Adjusted（マッチング後）の標準化平均差の絶対値
+<!-- - マッチング後の標準化平均差の絶対値は0.1以下が望ましいとされる   -->
+<br />
+
+#####  マッチングデータの作成（最初の6人分）
+```{r echo=FALSE}
+head(md)
+```
+
+- distance：傾向スコアの値
+- weights：マッチングした対照群サンプルの重みを表し，介入効果の推定に利用 ⇒ 何度もマッチング対象となった対照群サンプルは大きい重み  
 <br />
 
 ##### （参考）マッチングペアの確認（最初の3ペア6人分）
@@ -247,7 +256,7 @@ get_matches(match) %>% head()
 result <- lm(
   spend ~ treatment + recency + history + channel, 
   weights = weights,  
-  data = matched_data
+  data = md
 )
              
 # 結果の出力
@@ -276,12 +285,58 @@ result %>%
         col.names = c("", "回帰係数", "標準誤差", "t 値", "p 値"))
 ```
 
-- 介入効果（ATT）は $\beta = 0.952$ で有意に推定されており，「プロモーションメールを配信した顧客（介入群）におけるプロモーションメールの効果は0.952ドル」と判断できる
-  - 介入群はプロモーションメールが配信されたことで購入金額が平均的には0.952ドル増えた
-- ATTとATEは異なることに注意
-  - ATTは「介入を受けたサンプルにおける介入効果」，ATEは「サンプル全体における介入効果」
-  - 分析データは優良顧客にプロモーションメールを多く配信しており，顧客全体に対するプロモーション効果よりも優良顧客に対するプロモーション効果が高いことが想定される（ATT > ATE）  
-<br />
+<!-- - 介入効果（ATT）は $\beta = 0.952$ で有意に推定されており，「プロモーションメールを配信した顧客（介入群）におけるプロモーションメールの効果は0.952ドル」と判断できる -->
+<!--   - 介入群はプロモーションメールが配信されたことで購入金額が平均的には0.952ドル増えた -->
+<!-- - ATTとATEは異なることに注意 -->
+<!--   - ATTは「介入を受けたサンプルにおける介入効果」，ATEは「サンプル全体における介入効果」 -->
+<!--   - 分析データは優良顧客にプロモーションメールを多く配信しており，顧客全体に対するプロモーション効果よりも優良顧客に対するプロモーション効果が高いことが想定される（ATT > ATE）   -->
+<!-- <br /> -->
+
+
+### （参考）ロバスト標準誤差*
+
+```{r}
+# パッケージの読込み（要インストール）
+library(lmtest)
+library(sandwich)
+
+# ロバスト標準誤差
+coeftest(result, vcov. = vcovCL, cluster = ~cust_id)
+```
+
+
+### （参考）ATCの推定*
+
+```{r results='hide', fig.keep='none'}
+# 傾向スコアの推定
+match_atc <- matchit(
+  treatment ~ recency + history + channel, # formula:傾向スコア推定モデル
+  data = data_bias,
+  replace = TRUE,
+  estimand = "ATC"  # ATC推定のためのマッチング
+)
+
+# マッチングデータの作成
+md_atc <- match.data(match_atc)
+
+# 共変量のバランスの確認
+summary(match_atc)
+love.plot(match_atc, thresholds = 0.1, abs = TRUE, stars = "raw")
+
+# ATCの推定
+result <- lm(
+  spend ~ treatment + recency + history + channel, 
+  weights = weights,
+  data = md_atc
+)
+
+# 結果の出力
+summary(result)
+```
+
+```{r, echo=FALSE}
+summary(result)
+```
 
 
 ## 2. 分析例②：IPW推定*
@@ -331,25 +386,40 @@ result %>%
         col.names = c("", "回帰係数", "標準誤差", "t 値", "p 値"))
 ```
 
-- 介入効果（ATE）は $\beta = 0.879$ で有意に推定
-- 想定通り，「優良顧客の多い介入群における介入効果（ATT）」よりも「顧客全体での介入効果（ATE）」が小さくなった（ATT > ATE）
+<!-- - 介入効果（ATE）は $\beta = 0.879$ で有意に推定 -->
+<!-- - 「優良顧客の多い介入群における介入効果（ATT）」よりも「顧客全体での介入効果（ATE）」が小さくなった（ATT > ATE） -->
 
 
 ## 3. データ分析実習
+### データ
+
+```{r, echo=FALSE}
+read.csv("data/data_cj.csv") %>% head(10)
+```
+\
+
+| 変数名         | 内容                                              |
+| -------------- | ------------------------------------------------- |
+| household_id   | 家計ID                                            |
+| treat          | プロモーション（介入）の対象なら1となるダミー変数 |
+| post_spend     | プロモーション実施期間の購買金額                  |
+| age            | 年齢（6段階）                                     |
+| income         | 年収（12段階）                                    |
+| household_size | 家計サイズ（5段階）                               |
+| kids_count     | 子供人数（4段階）                                 |
+| pre_spend      | プロモーション実施前の購買金額                    |
+
+**データ出典** ：アメリカ食料品小売チェーンのPOSデータ（[The Complete Journey  Dataset](https://cran.r-project.org/web/packages/completejourney/index.html) を分析例のため加工）
+
 
 ### 課題
-分析例①・②のデータ data_bias からATC（介入を受けなかったサンプルにおける介入効果），つまり「プロモーションメールを配信しなかった顧客にもしプロモーションメールを配信していれば得られた購入金額の増加分」を推定せよ。  
-傾向スコア分析でATCを推定する場合は，以下のように `matchit` 関数の引数に `estimand = "ATC"` を追加すれば，その他はATT推定と同じ手順でATCを推定できる。
 
+プロモーションの効果（ATT）を傾向スコア分析により検証せよ。
 
-```{r eval=FALSE}
-match <- matchit(
-  treatment ~ recency + history + channel, # formula:傾向スコア推定モデル
-  data = data_bias,
-  replace = TRUE,
-  estimand = "ATC"
-)
-```
+- 目的変数：post_spend
+- 介入変数：treat
+- 共変量：age, income, household_size, kids_count, pre_spend
+  - 共変量 age ~ kids_count は順序変数ではなくダミー変数として扱う（モデル式 `fomula` でそのまま変数名を指定すればダミー変数となる）
 
 
 <br />
@@ -357,35 +427,85 @@ match <- matchit(
 ```{r eval=FALSE, results='hide'}
 # パッケージの読込み
 library(MatchIt)
+library(cobalt)
 
 # データの読み込み
-data_bias <- read.csv("data/data_bias.csv")
+data_cj <- read.csv("data/data_cj.csv")
 
 # 傾向スコアの推定
 match <- matchit(
-  treatment ~ recency + history + channel, # formula:傾向スコア推定モデル
-  data = data_bias,
-  replace = TRUE,  # 復元マッチング
-  estimand = "ATC" # ATC推定のためのマッチング
+  treat ~ age + income + household_size + kids_count + pre_spend, # formula:傾向スコア推定モデル
+  data = data_cj,
+  replace = TRUE
 )
-
-# マッチングデータの作成
-matched_data <- match.data(match)
-matched_data
 
 # 共変量のバランスの確認
 summary(match)
+love.plot(match, thresholds = 0.1, abs = TRUE, stars = "raw")
 
-# ATCの推定
-result <- lm(
-  spend ~ treatment + recency + history + channel, 
-  weights = weights,
-  data = matched_data
-)
+# マッチングデータの作成
+md <- match.data(match)
 
-# 結果の出力
+# 介入効果（ATT）の推定
+result <- lm(post_spend ~ treat + age + income + household_size + kids_count + pre_spend, data = md, weights = weights)
 summary(result)
+
+# （参考）ロバスト標準誤差
+library(lmtest)
+library(sandwich)
+coeftest(result, vcov. = vcovCL, cluster = ~household_id)
 ```
 </div></details>
+
+<!-- ### 課題 -->
+<!-- 分析例①・②のデータ data_bias からATC（介入を受けなかったサンプルにおける介入効果），つまり「プロモーションメールを配信しなかった顧客にもしプロモーションメールを配信していれば得られた購入金額の増加分」を推定せよ。   -->
+<!-- 傾向スコア分析でATCを推定する場合は，以下のように `matchit` 関数の引数に `estimand = "ATC"` を追加すれば，その他はATT推定と同じ手順でATCを推定できる。 -->
+
+
+<!-- ```{r eval=FALSE} -->
+<!-- match <- matchit( -->
+<!--   treatment ~ recency + history + channel, # formula:傾向スコア推定モデル -->
+<!--   data = data_bias, -->
+<!--   replace = TRUE, -->
+<!--   estimand = "ATC" -->
+<!-- ) -->
+<!-- ``` -->
+
+
+<!-- <br /> -->
+<!-- <details><summary>Rコード（クリックで表示）</summary><div> -->
+<!-- ```{r eval=FALSE, results='hide'} -->
+<!-- # パッケージの読込み -->
+<!-- library(MatchIt) -->
+
+<!-- # データの読み込み -->
+<!-- data_bias <- read.csv("data/data_bias.csv") -->
+
+<!-- # 傾向スコアの推定 -->
+<!-- match <- matchit( -->
+<!--   treatment ~ recency + history + channel, # formula:傾向スコア推定モデル -->
+<!--   data = data_bias, -->
+<!--   replace = TRUE,  # 復元マッチング -->
+<!--   estimand = "ATC" # ATC推定のためのマッチング -->
+<!-- ) -->
+
+<!-- # マッチングデータの作成 -->
+<!-- md <- match.data(match) -->
+<!-- md -->
+
+<!-- # 共変量のバランスの確認 -->
+<!-- summary(match) -->
+
+<!-- # ATCの推定 -->
+<!-- result <- lm( -->
+<!--   spend ~ treatment + recency + history + channel,  -->
+<!--   weights = weights, -->
+<!--   data = md -->
+<!-- ) -->
+
+<!-- # 結果の出力 -->
+<!-- summary(result) -->
+<!-- ``` -->
+<!-- </div></details> -->
 
 

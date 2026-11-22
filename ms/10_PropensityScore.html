@@ -2572,8 +2572,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -2584,7 +2585,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -2833,7 +2834,7 @@ font-size: 0.95em;
 
 
 <h1 class="title toc-ignore">傾向スコア分析</h1>
-<h4 class="date">更新：2024/11/26</h4>
+<h4 class="date">更新：2026/11/22</h4>
 
 </div>
 
@@ -2949,35 +2950,35 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 </div>
 <div id="rコード傾向スコアマッチング" class="section level3">
 <h3>Rコード：傾向スコアマッチング</h3>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># MatchIt パッケージのインストール（初回のみ実行）</span></span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># MatchIt &amp; cobalt パッケージのインストール（初回のみ実行）</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co"># install.packages(&quot;MatchIt&quot;) </span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">library</span>(MatchIt)</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co"># データの読み込み</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>data_bias <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/data_bias.csv&quot;</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>match <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  <span class="at">data =</span> data_bias,</span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span> <span class="co"># 復元マッチング</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>)</span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co"># マッチングデータの作成</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>matched_data <span class="ot">&lt;-</span> <span class="fu">match.data</span>(match)</span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>matched_data</span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co"># 共変量のバランスの確認</span></span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="fu">summary</span>(match)</span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a></span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co"># （参考）マッチングペアの確認</span></span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="fu">get_matches</span>(match)</span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co"># （参考）共変量バランスの図示</span></span>
-<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="fu">library</span>(cobalt) <span class="co"># 要パッケージインストール</span></span>
-<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="fu">love.plot</span>(match, <span class="at">thresholds =</span> <span class="fl">0.1</span>, <span class="at">abs =</span> <span class="cn">TRUE</span>, <span class="at">stars =</span> <span class="st">&quot;raw&quot;</span>)</span></code></pre></div>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co"># install.packages(&quot;cobalt&quot;) </span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">library</span>(MatchIt)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">library</span>(cobalt)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co"># データの読み込み</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>data_bias <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/data_bias.csv&quot;</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>match <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  <span class="at">data =</span> data_bias,</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span> <span class="co"># 復元マッチング</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co"># 共変量バランスの確認</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="fu">summary</span>(match)</span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="fu">love.plot</span>(match, <span class="at">abs =</span> <span class="cn">TRUE</span>, <span class="at">thresholds =</span> <span class="fl">0.1</span>, <span class="at">stars =</span> <span class="st">&quot;raw&quot;</span>)</span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co"># マッチングデータの作成</span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>md <span class="ot">&lt;-</span> <span class="fu">match.data</span>(match)</span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="fu">head</span>(md)  <span class="co"># 最初の6人分</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co"># （参考）マッチングペアの確認</span></span>
+<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="fu">get_matches</span>(match)</span></code></pre></div>
 <p><strong><code>matchit(formula, data, replace)</code>：傾向スコアの推定</strong></p>
 <ul>
 <li><strong><code>formula</code></strong>：傾向スコア計算のための介入変数（目的変数）と共変量（説明変数）の指定</li>
@@ -2988,34 +2989,28 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 <li><code>summary</code>
 でマッチング後の介入群と対照群の共変量のバランスを確認できる</li>
 </ul>
-<p><br />
-<strong><code>match.data(object)</code>：マッチング・データの作成</strong></p>
+<p><strong><code>love.plot(object, abs, thresholds, stars)</code>：共変量バランスの図示</strong></p>
+<ul>
+<li><strong><code>object</code></strong>：<code>matchit</code>の出力</li>
+<li><strong><code>abs</code></strong>：<code>TRUE</code>
+なら絶対値で図示</li>
+<li><strong><code>thresholds</code></strong>：基準ライン（縦破線）を図に追加<br />
+</li>
+<li><code>stars = &quot;raw&quot;</code> の引数追加によりダミー変数の共変量に “*”
+が付く</li>
+</ul>
+<p><strong><code>match.data(object)</code>：マッチング・データの作成</strong></p>
 <ul>
 <li><strong><code>object</code></strong>：<code>matchit</code>の出力</li>
 </ul>
-<p><br />
-<strong><code>get_matches(object)</code>：マッチングしたペアの確認</strong></p>
+<p><strong><code>get_matches(object)</code>：マッチングしたペアの確認</strong></p>
 <ul>
 <li><strong><code>object</code></strong>：<code>matchit</code>の出力</li>
 </ul>
 <div id="rコード出力" class="section level4">
 <h4>Rコード出力</h4>
-<div id="マッチングデータの作成最初の6人分" class="section level5">
-<h5>マッチングデータの作成（最初の6人分）</h5>
-<div data-pagedtable="false">
-<script data-pagedtable-source type="application/json">
-{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["cust_id"],"name":[1],"type":["int"],"align":["right"]},{"label":["recency"],"name":[2],"type":["int"],"align":["right"]},{"label":["history"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["channel"],"name":[4],"type":["chr"],"align":["left"]},{"label":["segment"],"name":[5],"type":["chr"],"align":["left"]},{"label":["treatment"],"name":[6],"type":["int"],"align":["right"]},{"label":["spend"],"name":[7],"type":["dbl"],"align":["right"]},{"label":["distance"],"name":[8],"type":["dbl"],"align":["right"]},{"label":["weights"],"name":[9],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"6","3":"329.08","4":"Web","5":"No E-Mail","6":"0","7":"0","8":"0.5412018","9":"0.9401093","_rn_":"1"},{"1":"2","2":"9","3":"675.83","4":"Web","5":"Mens E-Mail","6":"1","7":"0","8":"0.4954307","9":"1.0000000","_rn_":"2"},{"1":"3","2":"9","3":"675.07","4":"Phone","5":"Mens E-Mail","6":"1","7":"0","8":"0.4889719","9":"1.0000000","_rn_":"3"},{"1":"4","2":"2","3":"101.64","4":"Web","5":"Mens E-Mail","6":"1","7":"0","8":"0.6326420","9":"1.0000000","_rn_":"4"},{"1":"5","2":"4","3":"241.42","4":"Multichannel","5":"No E-Mail","6":"0","7":"0","8":"0.6653349","9":"2.3502733","_rn_":"5"},{"1":"7","2":"5","3":"29.99","4":"Phone","5":"Mens E-Mail","6":"1","7":"0","8":"0.5240859","9":"1.0000000","_rn_":"6"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
-  </script>
-</div>
-<ul>
-<li>distance：傾向スコアの値</li>
-<li>weights：マッチングした対照群サンプルの重みを表し，介入効果の推定に利用
-⇒ 何度もマッチング対象となった対照群サンプルは大きい重み<br />
-<br /></li>
-</ul>
-</div>
-<div id="共変量のバランスの確認" class="section level5">
-<h5>共変量のバランスの確認</h5>
+<div id="共変量バランスの確認" class="section level5">
+<h5>共変量バランスの確認</h5>
 <pre><code>## 
 ## Call:
 ## matchit(formula = treatment ~ recency + history + channel, data = data_bias, 
@@ -3063,18 +3058,31 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 <ul>
 <li>“Summary of Balance for All Data”
 ：マッチング前の介入群（Treated）と対照群（Control）の共変量の比較</li>
-<li>“Summary of Balance for Matched Data”
-：マッチング後の共変量の比較</li>
-<li>「最終購買からの経過月数（recency）」に注目すると，マッチング前は介入群に比べて対照群の経過月数が1.6ヶ月長いが，マッチング後はその差が0.1ヶ月に減少している<br />
+<li>“Summary of Balance for Matched Data” ：マッチング後の共変量の比較
+<!-- - 「最終購買からの経過月数（recency）」に注目すると，マッチング前は介入群に比べて対照群の経過月数が1.6ヶ月長いが，マッチング後はその差が0.1ヶ月に減少している -->
 <br /></li>
 </ul>
 </div>
-<div id="参考共変量バランスの図示" class="section level5">
-<h5>（参考）共変量バランスの図示</h5>
-<p><img role="img" src="data:image/png;base64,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" width="672" /></p>
+<div id="共変量バランスの図示" class="section level5">
+<h5>共変量バランスの図示</h5>
+<p><img src="data:image/png;base64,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" alt width="672" /></p>
 <ul>
-<li>Unadjusted（赤い点）がマッチング前，Adujusted（青い点）がマッチング後の各変数の標準化平均差の絶対値</li>
-<li>マッチング後の標準化平均差の絶対値は0.1以下が望ましいとされる<br />
+<li>Unadjusted（マッチング前）Adjusted（マッチング後）の標準化平均差の絶対値
+<!-- - マッチング後の標準化平均差の絶対値は0.1以下が望ましいとされる   -->
+<br /></li>
+</ul>
+</div>
+<div id="マッチングデータの作成最初の6人分" class="section level5">
+<h5>マッチングデータの作成（最初の6人分）</h5>
+<div data-pagedtable="false">
+<script data-pagedtable-source type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["cust_id"],"name":[1],"type":["int"],"align":["right"]},{"label":["recency"],"name":[2],"type":["int"],"align":["right"]},{"label":["history"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["channel"],"name":[4],"type":["chr"],"align":["left"]},{"label":["segment"],"name":[5],"type":["chr"],"align":["left"]},{"label":["treatment"],"name":[6],"type":["int"],"align":["right"]},{"label":["spend"],"name":[7],"type":["dbl"],"align":["right"]},{"label":["distance"],"name":[8],"type":["dbl"],"align":["right"]},{"label":["weights"],"name":[9],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"6","3":"329.08","4":"Web","5":"No E-Mail","6":"0","7":"0","8":"0.5412018","9":"0.9401093","_rn_":"1"},{"1":"2","2":"9","3":"675.83","4":"Web","5":"Mens E-Mail","6":"1","7":"0","8":"0.4954307","9":"1.0000000","_rn_":"2"},{"1":"3","2":"9","3":"675.07","4":"Phone","5":"Mens E-Mail","6":"1","7":"0","8":"0.4889719","9":"1.0000000","_rn_":"3"},{"1":"4","2":"2","3":"101.64","4":"Web","5":"Mens E-Mail","6":"1","7":"0","8":"0.6326420","9":"1.0000000","_rn_":"4"},{"1":"5","2":"4","3":"241.42","4":"Multichannel","5":"No E-Mail","6":"0","7":"0","8":"0.6653349","9":"2.3502733","_rn_":"5"},{"1":"7","2":"5","3":"29.99","4":"Phone","5":"Mens E-Mail","6":"1","7":"0","8":"0.5240859","9":"1.0000000","_rn_":"6"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+<ul>
+<li>distance：傾向スコアの値</li>
+<li>weights：マッチングした対照群サンプルの重みを表し，介入効果の推定に利用
+⇒ 何度もマッチング対象となった対照群サンプルは大きい重み<br />
 <br /></li>
 </ul>
 </div>
@@ -3101,7 +3109,7 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  spend <span class="sc">~</span> treatment <span class="sc">+</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, </span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">weights =</span> weights,  </span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">data =</span> matched_data</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">data =</span> md</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>)</span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>             </span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co"># 結果の出力</span></span>
@@ -3120,7 +3128,7 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 <pre><code>## 
 ## Call:
 ## lm(formula = spend ~ treatment + recency + history + channel, 
-##     data = matched_data, weights = weights)
+##     data = md, weights = weights)
 ## 
 ## Weighted Residuals:
 ##    Min     1Q Median     3Q    Max 
@@ -3199,47 +3207,110 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 </tr>
 </tbody>
 </table>
-<ul>
-<li>介入効果（ATT）は <span class="math inline">\(\beta = 0.952\)</span>
-で有意に推定されており，「プロモーションメールを配信した顧客（介入群）におけるプロモーションメールの効果は0.952ドル」と判断できる
-<ul>
-<li>介入群はプロモーションメールが配信されたことで購入金額が平均的には0.952ドル増えた</li>
-</ul></li>
-<li>ATTとATEは異なることに注意
-<ul>
-<li>ATTは「介入を受けたサンプルにおける介入効果」，ATEは「サンプル全体における介入効果」</li>
-<li>分析データは優良顧客にプロモーションメールを多く配信しており，顧客全体に対するプロモーション効果よりも優良顧客に対するプロモーション効果が高いことが想定される（ATT
-&gt; ATE）<br />
-<br /></li>
-</ul></li>
-</ul>
+<!-- - 介入効果（ATT）は $\beta = 0.952$ で有意に推定されており，「プロモーションメールを配信した顧客（介入群）におけるプロモーションメールの効果は0.952ドル」と判断できる -->
+<!--   - 介入群はプロモーションメールが配信されたことで購入金額が平均的には0.952ドル増えた -->
+<!-- - ATTとATEは異なることに注意 -->
+<!--   - ATTは「介入を受けたサンプルにおける介入効果」，ATEは「サンプル全体における介入効果」 -->
+<!--   - 分析データは優良顧客にプロモーションメールを多く配信しており，顧客全体に対するプロモーション効果よりも優良顧客に対するプロモーション効果が高いことが想定される（ATT > ATE）   -->
+<!-- <br /> -->
+</div>
+<div id="参考ロバスト標準誤差" class="section level3">
+<h3>（参考）ロバスト標準誤差*</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># パッケージの読込み（要インストール）</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">library</span>(lmtest)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">library</span>(sandwich)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co"># ロバスト標準誤差</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">coeftest</span>(result, <span class="at">vcov. =</span> vcovCL, <span class="at">cluster =</span> <span class="sc">~</span>cust_id)</span></code></pre></div>
+<pre><code>## 
+## t test of coefficients:
+## 
+##                 Estimate  Std. Error t value  Pr(&gt;|t|)    
+## (Intercept)   0.30977074  0.43377025  0.7141   0.47515    
+## treatment     0.95198467  0.17887206  5.3222 1.034e-07 ***
+## recency      -0.03664630  0.03089726 -1.1861   0.23561    
+## history       0.00119075  0.00054805  2.1727   0.02981 *  
+## channelPhone  0.04746452  0.36890376  0.1287   0.89762    
+## channelWeb    0.23584357  0.37259010  0.6330   0.52675    
+## ---
+## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
+</div>
+<div id="参考atcの推定" class="section level3">
+<h3>（参考）ATCの推定*</h3>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>match_atc <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">data =</span> data_bias,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">estimand =</span> <span class="st">&quot;ATC&quot;</span>  <span class="co"># ATC推定のためのマッチング</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>)</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co"># マッチングデータの作成</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>md_atc <span class="ot">&lt;-</span> <span class="fu">match.data</span>(match_atc)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co"># 共変量のバランスの確認</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="fu">summary</span>(match_atc)</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="fu">love.plot</span>(match_atc, <span class="at">thresholds =</span> <span class="fl">0.1</span>, <span class="at">abs =</span> <span class="cn">TRUE</span>, <span class="at">stars =</span> <span class="st">&quot;raw&quot;</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co"># ATCの推定</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>  spend <span class="sc">~</span> treatment <span class="sc">+</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, </span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>  <span class="at">weights =</span> weights,</span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>  <span class="at">data =</span> md_atc</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>)</span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co"># 結果の出力</span></span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a><span class="fu">summary</span>(result)</span></code></pre></div>
+<pre><code>## 
+## Call:
+## lm(formula = spend ~ treatment + recency + history + channel, 
+##     data = md_atc, weights = weights)
+## 
+## Weighted Residuals:
+##    Min     1Q Median     3Q    Max 
+##  -3.01  -0.91  -0.67  -0.48 444.27 
+## 
+## Coefficients:
+##                Estimate Std. Error t value Pr(&gt;|t|)   
+## (Intercept)   0.8040865  0.3689695   2.179   0.0293 * 
+## treatment     0.5207126  0.1658654   3.139   0.0017 **
+## recency      -0.0231248  0.0239849  -0.964   0.3350   
+## history       0.0003920  0.0003846   1.019   0.3081   
+## channelPhone -0.3398737  0.3104218  -1.095   0.2736   
+## channelWeb   -0.0600545  0.3097741  -0.194   0.8463   
+## ---
+## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
+## 
+## Residual standard error: 11.94 on 22725 degrees of freedom
+## Multiple R-squared:  0.0007728,  Adjusted R-squared:  0.000553 
+## F-statistic: 3.515 on 5 and 22725 DF,  p-value: 0.003536</code></pre>
 </div>
 </div>
 <div id="分析例②ipw推定" class="section level2">
 <h2>2. 分析例②：IPW推定*</h2>
 <div id="rコード" class="section level3">
 <h3>Rコード</h3>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># WeightIt パッケージのインストール（初回のみ実行）</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co"># install.packages(&quot;WeightIt&quot;) </span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">library</span>(WeightIt)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co"># ウエイトの計算</span></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>weighting <span class="ot">&lt;-</span> <span class="fu">weightit</span>(</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  <span class="at">data =</span> data_bias</span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>)</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co"># 介入効果（ATE）の推定</span></span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>  spend <span class="sc">~</span> treatment <span class="sc">+</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, </span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>  <span class="at">weights =</span> weighting<span class="sc">$</span>weights,</span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>  <span class="at">data =</span> data_bias</span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>)</span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a></span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co"># 結果の出力</span></span>
-<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="fu">summary</span>(result)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># WeightIt パッケージのインストール（初回のみ実行）</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co"># install.packages(&quot;WeightIt&quot;) </span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="fu">library</span>(WeightIt)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co"># ウエイトの計算</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>weighting <span class="ot">&lt;-</span> <span class="fu">weightit</span>(</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="at">data =</span> data_bias</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>)</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co"># 介入効果（ATE）の推定</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>  spend <span class="sc">~</span> treatment <span class="sc">+</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, </span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>  <span class="at">weights =</span> weighting<span class="sc">$</span>weights,</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>  <span class="at">data =</span> data_bias</span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a>)</span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="co"># 結果の出力</span></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="fu">summary</span>(result)</span></code></pre></div>
 <p><strong><code>weightit(formula, data)</code>：IPW推定のウエイト計算</strong></p>
 <ul>
 <li><strong><code>formula</code></strong>：傾向スコア計算のための介入変数（目的変数）と共変量（説明変数）の指定</li>
@@ -3329,67 +3400,157 @@ x_3\)</span>：最終購買からの経過月数（recency），昨年の購入�
 </tr>
 </tbody>
 </table>
-<ul>
-<li>介入効果（ATE）は <span class="math inline">\(\beta = 0.879\)</span>
-で有意に推定</li>
-<li>想定通り，「優良顧客の多い介入群における介入効果（ATT）」よりも「顧客全体での介入効果（ATE）」が小さくなった（ATT
-&gt; ATE）</li>
-</ul>
+<!-- - 介入効果（ATE）は $\beta = 0.879$ で有意に推定 -->
+<!-- - 「優良顧客の多い介入群における介入効果（ATT）」よりも「顧客全体での介入効果（ATE）」が小さくなった（ATT > ATE） -->
 </div>
 </div>
 <div id="データ分析実習" class="section level2">
 <h2>3. データ分析実習</h2>
+<div id="データ-1" class="section level3">
+<h3>データ</h3>
+<div data-pagedtable="false">
+<script data-pagedtable-source type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["household_id"],"name":[1],"type":["int"],"align":["right"]},{"label":["treat"],"name":[2],"type":["int"],"align":["right"]},{"label":["post_spend"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["age"],"name":[4],"type":["chr"],"align":["left"]},{"label":["income"],"name":[5],"type":["chr"],"align":["left"]},{"label":["household_size"],"name":[6],"type":["chr"],"align":["left"]},{"label":["kids_count"],"name":[7],"type":["chr"],"align":["left"]},{"label":["pre_spend"],"name":[8],"type":["dbl"],"align":["right"]}],"data":[{"1":"1","2":"1","3":"465.67","4":"65+","5":"35-49K","6":"2","7":"0","8":"1908.32","_rn_":"1"},{"1":"1001","2":"1","3":"590.07","4":"45-54","5":"50-74K","6":"1","7":"0","8":"1886.47","_rn_":"2"},{"1":"1003","2":"0","3":"20.58","4":"35-44","5":"25-34K","6":"1","7":"0","8":"1383.85","_rn_":"3"},{"1":"1004","2":"1","3":"429.10","4":"25-34","5":"15-24K","6":"1","7":"0","8":"2008.74","_rn_":"4"},{"1":"101","2":"1","3":"1015.93","4":"45-54","5":"Under 15K","6":"4","7":"2","8":"3290.14","_rn_":"5"},{"1":"1012","2":"0","3":"63.06","4":"35-44","5":"35-49K","6":"5+","7":"3+","8":"872.66","_rn_":"6"},{"1":"1014","2":"1","3":"364.27","4":"45-54","5":"15-24K","6":"4","7":"2","8":"2247.13","_rn_":"7"},{"1":"1015","2":"1","3":"157.91","4":"45-54","5":"50-74K","6":"1","7":"0","8":"1816.66","_rn_":"8"},{"1":"1018","2":"1","3":"232.77","4":"45-54","5":"35-49K","6":"5+","7":"3+","8":"682.14","_rn_":"9"},{"1":"1020","2":"1","3":"1223.05","4":"45-54","5":"25-34K","6":"2","7":"0","8":"3838.70","_rn_":"10"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+<p><br />
+</p>
+<table>
+<thead>
+<tr class="header">
+<th>変数名</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>household_id</td>
+<td>家計ID</td>
+</tr>
+<tr class="even">
+<td>treat</td>
+<td>プロモーション（介入）の対象なら1となるダミー変数</td>
+</tr>
+<tr class="odd">
+<td>post_spend</td>
+<td>プロモーション実施期間の購買金額</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>年齢（6段階）</td>
+</tr>
+<tr class="odd">
+<td>income</td>
+<td>年収（12段階）</td>
+</tr>
+<tr class="even">
+<td>household_size</td>
+<td>家計サイズ（5段階）</td>
+</tr>
+<tr class="odd">
+<td>kids_count</td>
+<td>子供人数（4段階）</td>
+</tr>
+<tr class="even">
+<td>pre_spend</td>
+<td>プロモーション実施前の購買金額</td>
+</tr>
+</tbody>
+</table>
+<p><strong>データ出典</strong>
+：アメリカ食料品小売チェーンのPOSデータ（<a href="https://cran.r-project.org/web/packages/completejourney/index.html">The
+Complete Journey Dataset</a> を分析例のため加工）</p>
+</div>
 <div id="課題" class="section level3">
 <h3>課題</h3>
-<p>分析例①・②のデータ data_bias
-からATC（介入を受けなかったサンプルにおける介入効果），つまり「プロモーションメールを配信しなかった顧客にもしプロモーションメールを配信していれば得られた購入金額の増加分」を推定せよ。<br />
-傾向スコア分析でATCを推定する場合は，以下のように <code>matchit</code>
-関数の引数に <code>estimand = &quot;ATC&quot;</code>
-を追加すれば，その他はATT推定と同じ手順でATCを推定できる。</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>match <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">data =</span> data_bias,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">estimand =</span> <span class="st">&quot;ATC&quot;</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>)</span></code></pre></div>
+<p>プロモーションの効果（ATT）を傾向スコア分析により検証せよ。</p>
+<ul>
+<li>目的変数：post_spend</li>
+<li>介入変数：treat</li>
+<li>共変量：age, income, household_size, kids_count, pre_spend
+<ul>
+<li>共変量 age ~ kids_count
+は順序変数ではなくダミー変数として扱う（モデル式 <code>fomula</code>
+でそのまま変数名を指定すればダミー変数となる）</li>
+</ul></li>
+</ul>
 <br />
 <details>
 <summary>
 Rコード（クリックで表示）
 </summary>
 <div>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">library</span>(MatchIt)</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># データの読み込み</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>data_bias <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/data_bias.csv&quot;</span>)</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a></span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>match <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  treatment <span class="sc">~</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, <span class="co"># formula:傾向スコア推定モデル</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  <span class="at">data =</span> data_bias,</span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span>,  <span class="co"># 復元マッチング</span></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  <span class="at">estimand =</span> <span class="st">&quot;ATC&quot;</span> <span class="co"># ATC推定のためのマッチング</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>)</span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co"># マッチングデータの作成</span></span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>matched_data <span class="ot">&lt;-</span> <span class="fu">match.data</span>(match)</span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>matched_data</span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a></span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co"># 共変量のバランスの確認</span></span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="fu">summary</span>(match)</span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a></span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co"># ATCの推定</span></span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  spend <span class="sc">~</span> treatment <span class="sc">+</span> recency <span class="sc">+</span> history <span class="sc">+</span> channel, </span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="at">weights =</span> weights,</span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>  <span class="at">data =</span> matched_data</span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a>)</span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a></span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a><span class="co"># 結果の出力</span></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="fu">summary</span>(result)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># パッケージの読込み</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">library</span>(MatchIt)</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">library</span>(cobalt)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co"># データの読み込み</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>data_cj <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/data_cj.csv&quot;</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co"># 傾向スコアの推定</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>match <span class="ot">&lt;-</span> <span class="fu">matchit</span>(</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>  treat <span class="sc">~</span> age <span class="sc">+</span> income <span class="sc">+</span> household_size <span class="sc">+</span> kids_count <span class="sc">+</span> pre_spend, <span class="co"># formula:傾向スコア推定モデル</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>  <span class="at">data =</span> data_cj,</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>  <span class="at">replace =</span> <span class="cn">TRUE</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>)</span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="co"># 共変量のバランスの確認</span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="fu">summary</span>(match)</span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a><span class="fu">love.plot</span>(match, <span class="at">thresholds =</span> <span class="fl">0.1</span>, <span class="at">abs =</span> <span class="cn">TRUE</span>, <span class="at">stars =</span> <span class="st">&quot;raw&quot;</span>)</span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="co"># マッチングデータの作成</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a>md <span class="ot">&lt;-</span> <span class="fu">match.data</span>(match)</span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co"># 介入効果（ATT）の推定</span></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">lm</span>(post_spend <span class="sc">~</span> treat <span class="sc">+</span> age <span class="sc">+</span> income <span class="sc">+</span> household_size <span class="sc">+</span> kids_count <span class="sc">+</span> pre_spend, <span class="at">data =</span> md, <span class="at">weights =</span> weights)</span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a><span class="fu">summary</span>(result)</span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a></span>
+<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a><span class="co"># （参考）ロバスト標準誤差</span></span>
+<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a><span class="fu">library</span>(lmtest)</span>
+<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a><span class="fu">library</span>(sandwich)</span>
+<span id="cb12-29"><a href="#cb12-29" tabindex="-1"></a><span class="fu">coeftest</span>(result, <span class="at">vcov. =</span> vcovCL, <span class="at">cluster =</span> <span class="sc">~</span>household_id)</span></code></pre></div>
 </div>
 </details>
+<!-- ### 課題 -->
+<!-- 分析例①・②のデータ data_bias からATC（介入を受けなかったサンプルにおける介入効果），つまり「プロモーションメールを配信しなかった顧客にもしプロモーションメールを配信していれば得られた購入金額の増加分」を推定せよ。   -->
+<!-- 傾向スコア分析でATCを推定する場合は，以下のように `matchit` 関数の引数に `estimand = "ATC"` を追加すれば，その他はATT推定と同じ手順でATCを推定できる。 -->
+<!-- ```{r eval=FALSE} -->
+<!-- match <- matchit( -->
+<!--   treatment ~ recency + history + channel, # formula:傾向スコア推定モデル -->
+<!--   data = data_bias, -->
+<!--   replace = TRUE, -->
+<!--   estimand = "ATC" -->
+<!-- ) -->
+<!-- ``` -->
+<!-- <br /> -->
+<!-- <details><summary>Rコード（クリックで表示）</summary><div> -->
+<!-- ```{r eval=FALSE, results='hide'} -->
+<!-- # パッケージの読込み -->
+<!-- library(MatchIt) -->
+<!-- # データの読み込み -->
+<!-- data_bias <- read.csv("data/data_bias.csv") -->
+<!-- # 傾向スコアの推定 -->
+<!-- match <- matchit( -->
+<!--   treatment ~ recency + history + channel, # formula:傾向スコア推定モデル -->
+<!--   data = data_bias, -->
+<!--   replace = TRUE,  # 復元マッチング -->
+<!--   estimand = "ATC" # ATC推定のためのマッチング -->
+<!-- ) -->
+<!-- # マッチングデータの作成 -->
+<!-- md <- match.data(match) -->
+<!-- md -->
+<!-- # 共変量のバランスの確認 -->
+<!-- summary(match) -->
+<!-- # ATCの推定 -->
+<!-- result <- lm( -->
+<!--   spend ~ treatment + recency + history + channel,  -->
+<!--   weights = weights, -->
+<!--   data = md -->
+<!-- ) -->
+<!-- # 結果の出力 -->
+<!-- summary(result) -->
+<!-- ``` -->
+<!-- </div></details> -->
 </div>
 </div>
 
