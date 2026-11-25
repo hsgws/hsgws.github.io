@@ -1,6 +1,6 @@
 ---
 title: "テキスト分析"
-date: "更新：`r format(Sys.time(), '%Y/%m/%d')`"
+date: "更新：`r Sys.Date()`"
 output:
   html_document:
     toc: true
@@ -28,22 +28,22 @@ library(magrittr)
 
 
 
-```{r eval=FALSE, include=FALSE}
-if(0) {
-  amzn <- read_csv("data/amazon_tablet_review.csv")
-  
-  amzn %>% 
-    group_by(star) %>% 
-    summarise(n = n())
-  
-  for (i in 1:5) {
-    tmp <- amzn %>% 
-      filter(star == i) %>% 
-      select(review)
-    write.table(tmp, file = paste0("data/tablet/S", i, ".txt"), row.names = FALSE, col.names = FALSE)
-  }
-}
-```
+<!-- ```{r eval=FALSE, include=FALSE} -->
+<!-- if(0) { -->
+<!--   amzn <- read_csv("data/amazon_tablet_review.csv") -->
+
+<!--   amzn %>%  -->
+<!--     group_by(star) %>%  -->
+<!--     summarise(n = n()) -->
+
+<!--   for (i in 1:5) { -->
+<!--     tmp <- amzn %>%  -->
+<!--       filter(star == i) %>%  -->
+<!--       select(review) -->
+<!--     write.table(tmp, file = paste0("data/tablet/S", i, ".txt"), row.names = FALSE, col.names = FALSE) -->
+<!--   } -->
+<!-- } -->
+<!-- ``` -->
 
 
 ## Rでの日本語テキストの分析
@@ -107,49 +107,53 @@ write_excel_csv(df, "data/data_okinawa.csv")
 
 ### Rコード
 
-```{r results='hold', fig.show='hide'}
+```{r results='hold', fig.show='hide', eval=FALSE}
 # パッケージのインストール（初回のみ実行）
 # install.packages("FactoMineR") 
 # install.packages("factoextra")
 
+# パッケージの読込み
 library(FactoMineR) 
+library(factoextra)
 
 # データの読み込み
 okinawa <- read.csv("data/data_okinawa.csv", row.names = 1) # row.names = 1 でデータ内の1列目の単語を行名に指定
 
 # 対応分析
-result <- CA(okinawa)
+ca <- CA(okinawa, graph = FALSE)
 
-# マップ上の単語数を減らした図の作成
-library(factoextra)
-fviz_ca_biplot(result, select.row = list(contrib = 60)) # 単語数を60個に削減
+fviz_ca_biplot(ca)
+fviz_ca_biplot(ca, select.row = list(contrib = 50)) # 単語数を50個に削減
 ```
 
 
-**`CA(X)`：対応分析**
+**`CA(X, graph)`：対応分析**
 
 - **`X`**：データまたはクロス集計表
+- **`graph`**：CA関数でマップを出力するかしないか ⇒ CA関数でマップを出力すると日本語が文字化けするので `graph = FALSE` と指定し，次の fviz_ca_biplot 関数でマップを作図する
 
 
 **`fviz_ca_biplot(X, select.row)`：作図を拡張するための関数**
 
 - **`X`**：`CA` 関数の出力
-- **`select.row`**：表示する単語数の指定（`contrib`で影響度の高い順版で単語を指定）
+- **`select.row`**：表示する単語数の指定（`contrib`で寄与度の高い順版で単語を指定）
+- 右下の "Plots" に出力された図は "Zoom" から拡大，"Export" から保存が可能
 
 
 #### Rコードの出力
-##### FactoMineR パッケージ
+##### 全単語
 ```{r echo=FALSE}
-result <- CA(okinawa)
+library(FactoMineR) 
+library(factoextra)
+okinawa <- read.csv("data/data_okinawa.csv", row.names = 1) # row.names = 1 でデータ内の1列目の単語を行名に指定
+ca <- CA(okinawa, graph = FALSE)
+
+fviz_ca_biplot(ca)
 ```
 
-右下の "Plots" に出力された図は "Zoom" から拡大，"Export" から保存が可能
-
-
-##### factoextra パッケージ
+##### 寄与度上位50単語
 ```{r echo=FALSE}
-result <- CA(okinawa, graph = FALSE)
-fviz_ca_biplot(result, select.row = list(contrib = 60))
+fviz_ca_biplot(ca, select.row = list(contrib = 50)) # 単語数を50個に削減
 ```
 
 
@@ -288,7 +292,7 @@ read.csv("data/data_okinawa2.csv") %>%
 | N2          | 連続する2つの単語の第2単語       | 
 | freq        | 出現数（4回以上出現した単語の組み合わせ）        | 
 
-- 分析例①と同じデータ
+- 元データは分析例①と同じデータ
 - ただし性別・年齢層の違いは無視して自由記述回答全体を使って単語の共起関係を抽出した
 
 **データ出典** ：[石田（2017）『Rによるテキストマイニング入門(第2版)』森北出版株式会社](https://www.morikita.co.jp/books/mid/084842)
@@ -392,17 +396,18 @@ write_excel_csv(df, "data/data_smartwatch.csv")
 
 
 ### 課題
-スマートウォッチ8製品のレビューデータで対応分析を実行し，結果を解釈せよ。
+スマートウォッチ8製品のレビューデータで対応分析を実行し，結果を解釈せよ。  
+マップ上の単語数は各自で選択してよい。
 
 <br />
 <details><summary>対応分析 Rコード（クリックで表示）</summary><div>
 ```{r fig.show='hide', eval=FALSE}
 library(FactoMineR)
+library(factoextra)
 
 data_smartwatch <- read.csv("data/data_smartwatch.csv", row.names = 1)
-result <- CA(data_smartwatch)
 
-library(factoextra)
-fviz_ca_biplot(result, select.row = list(contrib = 80)) # マップ上の単語を80個に削減
+ca <- CA(data_smartwatch, graph = FALSE)
+fviz_ca_biplot(ca, select.row = list(contrib = 80)) # マップ上の単語を80個に削減
 ```
 </div></details>

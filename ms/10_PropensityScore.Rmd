@@ -392,6 +392,7 @@ result %>%
 
 ## 3. データ分析実習
 ### データ
+**食品スーパーの家計別購買金額（data_cj.csv）**
 
 ```{r, echo=FALSE}
 read.csv("data/data_cj.csv") %>% head(10)
