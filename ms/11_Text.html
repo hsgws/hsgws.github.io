@@ -2834,13 +2834,27 @@ font-size: 0.95em;
 
 
 <h1 class="title toc-ignore">テキスト分析</h1>
-<h4 class="date">更新：2026-11-25</h4>
+<h4 class="date">更新：2026-11-27</h4>
 
 </div>
 
 
+<!-- ```{r eval=FALSE, include=FALSE} -->
+<!-- if(0) { -->
+<!--   amzn <- read_csv("data/amazon_tablet_review.csv") -->
+<!--   amzn %>%  -->
+<!--     group_by(star) %>%  -->
+<!--     summarise(n = n()) -->
+<!--   for (i in 1:5) { -->
+<!--     tmp <- amzn %>%  -->
+<!--       filter(star == i) %>%  -->
+<!--       select(review) -->
+<!--     write.table(tmp, file = paste0("data/tablet/S", i, ".txt"), row.names = FALSE, col.names = FALSE) -->
+<!--   } -->
+<!-- } -->
+<!-- ``` -->
 <div id="rでの日本語テキストの分析" class="section level2">
-<h2>Rでの日本語テキストの分析</h2>
+<h2>Rでの日本語テキストの分析*</h2>
 <p>以下の分析例では形態素解析後の加工済みのデータを使って分析を行う。</p>
 <p>Rでの形態素解析は，PCにMeCabをインストールし，RでRMeCabパッケージを利用することで実行できる。
 MeCabのインストール方法は参考URLなどを参照。</p>
