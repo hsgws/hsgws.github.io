@@ -31,12 +31,18 @@ library(kableExtra)
 ### データ
 **緑茶ペットボトルの日次販売本数データ（data_tea.csv）**
 
-- オフィス街のコンビニでの販売データ（全緑茶ブランドの合計販売本数）
+- オフィス街のコンビニでの販売データ
 - 13週（91日）のデータを訓練（パラメータ推定期間）11週（77日）と予測期間2週（14日間）に分割して，前半の訓練期間でモデルを構築し，後半の予測期間で予測力の検証を行う
 
 
 ```{r, echo=FALSE}
 data_tea <- read.csv("data/data_tea.csv")
+data_tea$date <- as.Date(data_tea$date)
+
+# data_tea %>% 
+#   mutate(day = wday(date, label = TRUE, locale = "C")) %>% 
+#   write_csv(file = "data/data_tea.csv")
+
 head(data_tea)
 ```
 
@@ -59,6 +65,22 @@ data_tea %>%
   scale_x_date(date_labels = "%m-%d", date_breaks = "1 weeks") +
   labs(title = "販売本数の日次グラフ")
 ```
+
+</br>
+<details><summary>作図Rコード（クリックで表示）</summary><div>
+```{r eval=FALSE}
+library(tidyverse)
+
+data_tea$date <- as.Date(data_tea$date)
+
+data_tea %>% 
+  ggplot(mapping = aes(x = date, y = num)) +
+  geom_line() +
+  scale_x_date(date_labels = "%m-%d", date_breaks = "1 weeks") +
+  labs(title = "販売本数の日次グラフ")
+```
+</div></details>
+
 
 ### モデル
 #### 観測モデル
@@ -92,14 +114,14 @@ library(KFAS)
 data_tea <- read.csv("data/data_tea.csv")
 
 # 訓練データと予測データへのデータ分割
-train <- data_tea[1:77,] # 訓練データ（2015/04/01 ~ 2015/06/16，77日間）
-pred <- data_tea[78:91,] # 予測データ（2015/06/17 ~ 2015/06/30，14日間）
+train_data <- data_tea[1:77,] # 訓練データ（2015/04/01 ~ 2015/06/16，77日間）
+test_data <- data_tea[78:91,] # 予測データ（2015/06/17 ~ 2015/06/30，14日間）
 
 # 分析モデルの定義
 model <- SSModel(
   num ~ SSMtrend(1, Q = NA) + SSMseasonal(7, sea.type = "dummy", Q = NA) + holiday,
   H = NA,
-  data = train
+  data = train_data
 )
 ```
 
@@ -109,9 +131,12 @@ model <- SSModel(
 	- `SSMtrend(1, Q = NA)`：1次のトレンド項
 	- `SSMseasonal(period, sea.type = "dummy", Q = NA)`：曜日周期項
 	  - `period` はモデル化する周期 ⇒ 日次データであれば曜日周期で `period = 7`, 月次データであれば月周期で `period = 12`
-	- `Q`：システムモデルの分散（`Q = NA` で分散を推定）
+	- `Q`：システムモデルの分散
+	  - `Q = NA` で分散をパラメータとして推定する
+	  - モデルの制約などで分散を固定したい場合は `Q = 1.0` のように指定
+	  - 上記モデルでは `SSMtrend` の `Q` はトレンド項の分散 $\sigma^2_a$，`SSMseasonal` の `Q` は曜日周囲項の分散 $\sigma^2_s$
 	- 説明変数は回帰分析などと同様に `+` で追加
-- **`H`**：観測モデルの分散（`H = NA` で分散を推定）
+- **`H`**：観測モデルの分散 $\sigma^2_y$（`H = NA` で分散を推定）
 - **`data`**：観測データの指定
 
 
@@ -123,61 +148,32 @@ fit <- fitSSM(model, inits = rep(0, 3))
 # 状態の推定（カルマンフィルタ＆平滑化）
 result <- KFS(fit$model)
 
-# 状態の推定値
-result$alphahat
-
-# （参考）状態の推定値の図示
-# install.packages("ggfortify") # 結果図示用のパッケージ，初回のみ実行
-library(ggfortify)
-plot_data <- cbind(train$num, result$alphahat[, c("holiday" ,"level", "sea_dummy1")])
-colnames(plot_data) <- c("data", "holiday" ,"level", "sea_dummy1")
-autoplot(plot_data)
-
-# （参考）分散パラメータの推定値
+# 分散パラメータの推定値
 fit$model$H   # 観測モデルの誤差項の分散
 fit$model$Q   # システムモデルの誤差項の分散
+
+# 状態の推定値
+result$alphahat
 ```
 
 **`fitSSM(model, inits)`：パラメータの推定**
 
 - **`model`**：`SSModel` で作成したモデルの指定
 - **`inits`**：推定パラメータの初期値
-  - パラメータは `SSModel` のモデル定義で `NA` とした3個の分散パラメータ ⇒ `rep(0,3)` は0を3つ並べる関数
-  - 状態の推定は `KFS` 関数で行う
+  - パラメータは `SSModel` のモデル定義で `NA` とした3個の分散パラメータ ⇒ `rep(x, n)` はxをn個並べる関数
+  - 分散は非負だが fitSSM の内部では対数でパラメータ探索を行うため初期値に非負制約はない
 - `fitSSM` 関数の出力のうちパラメータ推定値は `model`（上記例では `fit$model`）に保存されている。
 
 
 **`KFS(model)`：状態の推定（カルマンフィルタによるフィルタリング＆平滑化）**
 
 - **`model`**：`fitSSM` で推定したモデルの指定（`fit$model`）
+- トレンドや周期などの状態変数は `fitSSM` ではなく `KFS` で推定を行う 
 - `KFS` 関数の出力のうち平滑化された状態の推定値は `alphahat`（上記例では `result$alphahat`）に保存されている。その他の出力は `KFS` のヘルプの `Value` を参照。
 
 
 #### Rコードの出力
-##### 状態の推定値（最初の10日分のみ表示）
-```{r echo=FALSE}
-result$alphahat %>% head(10)
-```
-
-- holiday：祝日効果 $\beta$ の推定値
-- level：トレンドの推定値
-- sea_dummy1：曜日周期成分の推定値
-- sea_dummy2 ~ 6：1～5日前までの曜日周期成分の推定値
-
-
-##### （参考）状態の推定値の図示
-
-```{r echo=FALSE}
-autoplot(plot_data)
-```
-
-<!-- ```{r echo=FALSE} -->
-<!-- autoplot(result$alphahat[, c("holiday" ,"level", "sea_dummy1")]) -->
-<!-- ``` -->
-上から，観測データ，祝日効果，トレンド，曜日周期
-
-
-##### （参考）分散パラメータ推定値
+##### 分散パラメータ推定値
 観測モデルの誤差項の分散
 ```{r echo=FALSE}
 fit$model$H   # 観測モデルの誤差項の分散
@@ -190,22 +186,47 @@ fit$model$Q   # システムモデルの誤差項の分散
 
 システムモデルの誤差項の分散は対角成分の左上からトレンド成分 $a_t$ の分散 $\sigma^2_a$，曜日周期成分 $s_t$ の分散 $\sigma^2_s$
 
+##### 状態の推定値（最初の10日分のみ表示）
+```{r echo=FALSE}
+result$alphahat %>% head(10)
+```
+
+- holiday：祝日効果 $\beta$ の推定値
+- level：トレンドの推定値
+- sea_dummy1：曜日周期成分の推定値
+- sea_dummy2 ~ 6：1～5日前までの曜日周期成分の推定値
+
+
+#### （参考）状態の推定値の図示
+```{r fig.show='hold', message=FALSE, warning=FALSE, results='hide'}
+# install.packages("ggfortify") # 結果図示用のパッケージ，初回のみ実行
+library(ggfortify)
+
+plot_data <- cbind(train_data$num, result$alphahat[, c("holiday" ,"level", "sea_dummy1")])
+colnames(plot_data) <- c("data", "holiday" ,"level", "sea_dummy1")
+
+autoplot(plot_data) + scale_x_continuous(breaks = seq(0, 77, by = 7))
+```
+
+上から，観測データ，祝日効果，トレンド，曜日周期
+
+
 ### Rコード（予測）
 #### 予測
 ```{r message=FALSE, warning=FALSE, results='hide', fig.show='hide'}
-# 予測用データの作成
-newdata <- SSModel(
+# 予測期間の祝日ダミーを含む予測用データの作成
+pred_data <- SSModel(
   rep(NA, 14) ~ SSMtrend(1, Q = NA) + SSMseasonal(7, sea.type = "dummy", Q = NA) + holiday,
   H = NA, 
-  data = pred
+  data = test_data
 )
 
-# fitSSM で推定したパラメータの代入
-newdata$H <- fit$model$H    # 観測モデルの分散
-newdata$Q <- fit$model$Q    # システムモデルの分散
+# 予測用データに fitSSM で推定した分散パラメータの代入
+pred_data$H <- fit$model$H    # 観測モデルの分散
+pred_data$Q <- fit$model$Q    # システムモデルの分散
 
 # 予測の実行
-pred <- predict(fit$model, newdata = newdata, interval = "prediction")
+pred <- predict(fit$model, newdata = pred_data, interval = "prediction")
 
 # 予測結果
 pred
@@ -225,16 +246,10 @@ pred
 ```{r message=FALSE, warning=FALSE, results='hide', fig.show='hide'}
 # install.packages("Metrics") # 評価指標計算用のパッケージ, 初回のみ実行
 library(Metrics)
-mae(pred$num, pred[, "fit"])
-mape(pred$num, pred[, "fit"])
-rmse(pred$num, pred[, "fit"])
 
-# （参考）予測結果の図示
-pred$date <- as.Date(pred$date)
-plot(x = pred$date, y = pred$num, type = "l", ylim = c(50, 350), xlab = "date", ylab = "num") # 実測値
-lines(pred$date, pred[, "fit"], type = "l", col = "red")  # 予測値
-lines(pred$date, pred[, "lwr"], type = "l", col = "red", lty = "dashed")  # 予測値の下側95％
-lines(pred$date, pred[, "upr"], type = "l", col = "red", lty = "dashed")  # 予測値の上側95％
+mae(test_data$num, pred[, "fit"])
+mape(test_data$num, pred[, "fit"])
+rmse(test_data$num, pred[, "fit"])
 ```
 
 **`mae(actual, predicted)`, `mape(actual, predicted)`, `rmse(actual, predicted)`：予測値の評価**
@@ -258,130 +273,42 @@ pred
 ##### 予測結果の評価
 MAE
 ```{r echo=FALSE}
-mae(pred$num, pred[, "fit"])
+mae(test_data$num, pred[, "fit"])
 ```
 
 MAPE
 ```{r echo=FALSE}
-mape(pred$num, pred[, "fit"])
+mape(test_data$num, pred[, "fit"])
 ```
 
 RMSE
 ```{r echo=FALSE}
-rmse(pred$num, pred[, "fit"])
+rmse(test_data$num, pred[, "fit"])
 ```
 
-##### （参考）予測結果の図示
-```{r echo=FALSE}
-par(mar=c(3, 3, 1, 1))
-plot(pred$date, pred$num, type = "l", ylim = c(50, 350), xlab = "date", ylab = "num")
-lines(pred$date, pred[, "fit"], type = "l", col = "red")
-lines(pred$date, pred[, "lwr"], type = "l", col = "red", lty = "dashed")
-lines(pred$date, pred[, "upr"], type = "l", col = "red", lty = "dashed")
+#### （参考）予測結果の図示
+
+<!-- ```{r message=FALSE, warning=FALSE, results='hide'} -->
+<!-- test_data$date <- as.Date(test_data$date) -->
+<!-- plot(test_data$date, test_data$num, type = "l", ylim = c(50, 350), xlab = "date", ylab = "num") -->
+<!-- lines(test_data$date, pred[, "fit"], type = "l", col = "red") -->
+<!-- lines(test_data$date, pred[, "lwr"], type = "l", col = "red", lty = "dashed") -->
+<!-- lines(test_data$date, pred[, "upr"], type = "l", col = "red", lty = "dashed") -->
+<!-- ``` -->
+
+```{r message=FALSE, warning=FALSE}
+df_plot <- data.frame(test_data$num, pred)  # 図示用データ（実績値 & 予測値）
+
+ts.plot(
+  df_plot, 
+  col = c("black", "red", "red", "red"), 
+  lty = c(1, 1, 2, 2)
+)
 ```
 
 - 黒の実線：実績値
 - 赤の実線：予測値
 - 赤の点線：予測値の95％予測区間
-
-<!-- ```{r echo=FALSE} -->
-<!-- ggplot(pred, mapping = aes(y = num, x = date)) + -->
-<!--   geom_line() + -->
-<!--   geom_line(aes(y = fit), colour = "red") + -->
-<!--   geom_line(aes(y = lwr), colour = "red", linetype = "dotted") + -->
-<!--   geom_line(aes(y = upr), colour = "red", linetype = "dotted") + -->
-<!--   scale_x_date(date_labels = "%m-%d", date_breaks = "1 days") -->
-<!-- ``` -->
-
-
-### 説明変数を含まないモデル*
-#### 観測モデル
-$$
-y_t = a_t + s_t + \varepsilon_t; \qquad  \varepsilon_t \sim N(0, \sigma^2_y)
-$$
-
-#### システムモデル
-$$
-a_t = a_{t-1} + v_t; \qquad  v_t \sim N(0, \sigma^2_a) \\
-s_t = -\sum_{j=1}^6 s_{t-j} + \delta_t; \qquad  \delta_t \sim N(0, \sigma^2_s)
-$$
-
-#### Rコード
-##### 推定
-```{r fig.show='hide', message=FALSE, warning=FALSE, results='hide'}
-# 分析モデルの定義
-model_noholiday <- SSModel(
-  num ~ SSMtrend(1, Q = NA) + SSMseasonal(7, sea.type = "dummy", Q = NA),
-  H = NA,
-  data = train
-)
-
-# パラメータ推定
-fit_noholiday <- fitSSM(model_noholiday, inits = rep(0, 3))
-
-# 状態のフィルタリング＆平滑化
-result_noholiday <- KFS(fit_noholiday$model)
-
-# パラメータ推定値
-fit_noholiday$model$H   # 観測モデルの誤差項の分散
-fit_noholiday$model$Q   # システムモデルの誤差項の分散
-
-# 平滑化状態の推定値
-result_noholiday$alphahat
-
-# 平滑化状態の図示
-autoplot(result_noholiday$alphahat[, c("level", "sea_dummy1")])
-```
-
-##### 予測
-```{r fig.show='hide', message=FALSE, warning=FALSE, results='hide'}
-# 予測の実行
-# 説明変数を含まないモデルは予測用データの作成は不要の代わりに n.ahead で予測期間を指定
-pred_noholiday <- predict(fit_noholiday$model, n.ahead = 14, interval = "prediction")
-
-# 予測結果
-pred_noholiday
-
-# 予測結果の評価
-mae(pred$num, pred_noholiday[, "fit"])
-mape(pred$num, pred_noholiday[, "fit"])
-rmse(pred$num, pred_noholiday[, "fit"])
-```
-
-#### Rコードの出力
-##### パラメータ推定値
-```{r echo=FALSE}
-fit_noholiday$model$H   # 観測モデルの誤差項の分散
-fit_noholiday$model$Q   # システムモデルの誤差項の分散
-```
-
-##### 予測結果
-```{r echo=FALSE}
-pred_noholiday
-```
-
-##### 予測結果の評価
-MAE
-```{r echo=FALSE}
-mae(pred$num, pred_noholiday[, "fit"])
-```
-
-MAPE
-```{r echo=FALSE}
-mape(pred$num, pred_noholiday[, "fit"])
-```
-
-RMSE
-```{r echo=FALSE}
-rmse(pred$num, pred_noholiday[, "fit"])
-```
-
-- 説明変数（祝日ダミー）の有無で予測力を比較すると，指標で評価が分かれる
-  - MAE：18.47（あり）vs. 15.99（なし）
-  - MAPE：0.102（あり）vs. 0.094（なし）
-  - RMSE：23.72（あり）vs. 24.52（なし）
-- RMSEは実績値から大きく離れた予測値を重視して評価する（＝実績値から大きく離れるほど罰則が大きくなる）ので，予測が大きく外れないことを重視する場合は RMSE が小さいモデルを採択した方がよい
-- 誤差項の分散の推定値は「説明変数あり」モデルの方が小さいため，予測値の95％予測区間は「説明変数あり」モデルの方が狭くなる
 
 
 ## 2.分析例②：時変回帰係数*
@@ -506,7 +433,7 @@ head(data_travel)
 | date   | 日付（年-月） |
 | leap    | うるう月ダミー       |
 | holiday    | 休日数（土日・祝日）       |
-| y1 ~ y47    | 月次宿泊者数（単位・千人，y1＝北海道 ~ y47＝沖縄）       |
+| y1 ~ y1    | 月次宿泊者数（単位・千人，y1＝北海道 ~ y1＝沖縄）       |
 
 **データ出典**：[宿泊旅行統計調査（観光庁）](https://www.mlit.go.jp/kankocho/siryou/toukei/shukuhakutoukei.html)
 
@@ -525,29 +452,44 @@ data_travel %>%
   ylab(label = "宿泊者数（単位：千人）")
 ```
 
+</br>
+<details><summary>作図Rコード（クリックで表示）</summary><div>
+```{r eval=FALSE}
+library(tidyverse)
+
+data_travel %>% 
+  mutate(date = ym(date)) %>% 
+  ggplot(mapping = aes(x = date, y = y1)) +
+  geom_line() +
+  scale_x_date(date_labels = "%y-%m", date_breaks = "6 months") +
+  labs(title = "北海道（y1）の月次宿泊者数データ") +
+  ylab(label = "宿泊者数（単位：千人）")
+```
+</div></details>
+
+
+
 
 ### 課題
 
-北海道（y1）の月次宿泊者数を予測するモデルを以下の手順で構築せよ。
+都道府県をひとつ選び，月次宿泊者数を予測するモデルを以下の手順で構築せよ。
 
 1. データを訓練期間（2011年1月～2017年12月，84ヶ月）と予測期間（2018年1月～2019年12月，24ヶ月）に分割，
 2. 訓練期間データで以下のモデルの状態空間モデルを推定，
 3. 24ヶ月先までの予測を行いMAPEで予測精度を確認
 
-- 北海道の宿泊者数を目的変数にする場合は `SSModel` の `formula` で目的変数を `y1` と指定すれば良い
-- 時間が余れば他の都道府県でも予測を試してみる
-
-
-##### **モデル**
-月次宿泊者数 ＝ トレンド ＋ 12ヶ月周期 ＋ うるう月 ＋ 休日数
+**モデル**： 月次宿泊者数 ＝ トレンド ＋ 12ヶ月周期 ＋ うるう月 ＋ 休日数
 
 - 訓練期間：2011年1月～2017年12月（84ヶ月）⇒ データの1～84行目
 - 予測期間：2018年1月～2019年12月（24ヶ月）⇒ データの85～108行目
-
+- 北海道の宿泊者数を目的変数にする場合は `SSModel` の `formula` で目的変数を `y1` と指定すれば良い
+- 時間が余れば複数の都道府県で予測を試してみる
 
 <br />
 <details><summary>Rコード（クリックで表示）</summary><div>
 ```{r, eval=FALSE}
+# 北海道 (y1) の予測例
+
 # パッケージの読み込み
 library(KFAS)
 library(Metrics)
@@ -557,7 +499,7 @@ data_travel <- read.csv("data/data_travel.csv", skip = 1)
 
 # 訓練・予測期間の分割
 train <- data_travel[1:84,]
-pred <- data_travel[85:108,]
+test <- data_travel[85:108,]
 
 # モデル定義
 model <- SSModel(
@@ -573,33 +515,34 @@ result <- KFS(fit$model)
 result$alphahat
 
 # 予測
-newdata <- SSModel(
+pred_data <- SSModel(
   rep(NA, 24) ~ SSMtrend(1, Q = NA) + SSMseasonal(12, sea.type = "dummy", Q = NA) + leap + holiday,
   H = NA, 
-  data = pred
+  data = test
 )
 
-newdata$H <- fit$model$H
-newdata$Q <- fit$model$Q
+pred_data$H <- fit$model$H
+pred_data$Q <- fit$model$Q
 
-pred <- predict(fit$model, newdata = newdata, interval = "prediction")
+pred <- predict(fit$model, newdata = pred_data, interval = "prediction")
 
 # モデル比較指標
-mape(pred$y1, pred[, "fit"])
+mape(test$y1, pred[, "fit"])
 
 # 状態の推定値の図示
 library(ggfortify)
 plot_data <- cbind(train$y1, result$alphahat[, c("leap" , "holiday", "level", "sea_dummy1")])
 colnames(plot_data) <- c("data", "leap" , "holiday", "level", "sea_dummy1")
-autoplot(plot_data)
+autoplot(plot_data) + scale_x_continuous(breaks = seq(0, 84, by = 6))
 
 # 予測結果の図示
-library(lubridate)
-pred$date <- ym(pred$date)
-plot(x = pred$date, y = pred$y1, type = "l", ylim = c(1000, 5000), xlab = "date", ylab = "num")
-lines(pred$date, pred[, "fit"], type = "l", col = "red")
-lines(pred$date, pred[, "lwr"], type = "l", col = "red", lty = "dashed")
-lines(pred$date, pred[, "upr"], type = "l", col = "red", lty = "dashed")
+df_plot <- data.frame(test$y1, pred)  # 図示用データ（実績値 & 予測値）
+
+ts.plot(
+  df_plot, 
+  col = c("black", "red", "red", "red"), 
+  lty = c(1, 1, 2, 2)
+)
 ```
 </div></details>
 
